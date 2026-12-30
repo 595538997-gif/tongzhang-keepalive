@@ -1,0 +1,25 @@
+name: Keep Tongzhang awake
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tongzhang-keepalive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Render health endpoint
+        run: |
+          curl --fail --silent --show-error --location \
+            --max-time 45 \
+            --retry 2 \
+            --retry-delay 5 \
+            https://tongzhang.onrender.com/health
