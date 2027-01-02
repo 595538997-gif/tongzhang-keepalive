@@ -9,17 +9,30 @@ permissions: {}
 
 concurrency:
   group: tongzhang-keepalive
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 360
     steps:
-      - name: Ping Render health endpoint
+      - name: Keep Render free instance awake
+        shell: bash
         run: |
-          curl --fail --silent --show-error --location \
-            --max-time 45 \
-            --retry 2 \
-            --retry-delay 5 \
-            https://tongzhang.onrender.com/health
+          url="https://tongzhang.onrender.com/health"
+          end_at=$(( $(date +%s) + 5 * 3600 + 40 * 60 ))
+          waiting_for_wake=1
+
+          while [ "$(date +%s)" -lt "$end_at" ]; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 50 "$url" || true)
+            echo "$(date -u +'%Y-%m-%dT%H:%M:%SZ') health=$code"
+
+            if [ "$code" = "200" ]; then
+              waiting_for_wake=0
+              sleep 180
+            elif [ "$waiting_for_wake" = "1" ]; then
+              sleep 10
+            else
+              sleep 180
+            fi
+          done
